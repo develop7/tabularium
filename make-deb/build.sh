@@ -59,10 +59,14 @@ dpkg-deb --root-owner-group --build "$stage_cli" "$OUT/tabularium-cli_${VERSION}
 
 # --- tabularium-server ---
 rm -rf "$stage_srv"
-mkdir -p "$stage_srv/usr/sbin" "$stage_srv/etc/tabularium" "$stage_srv/lib/systemd/system" "$stage_srv/DEBIAN"
+mkdir -p "$stage_srv/usr/sbin" "$stage_srv/usr/share/tabularium" "$stage_srv/etc/tabularium" "$stage_srv/lib/systemd/system" "$stage_srv/DEBIAN"
 install -m755 "$SRV" "$stage_srv/usr/sbin/tabularium-server"
+install -m755 "$ROOT/scripts/tb-backup.sh"  "$stage_srv/usr/sbin/tb-backup.sh"
+install -m755 "$ROOT/scripts/tb-restore.sh" "$stage_srv/usr/sbin/tb-restore.sh"
 install -m644 "$MD/config.toml.default" "$stage_srv/etc/tabularium/config.toml.default"
 install -m644 "$ROOT/systemd/tabularium-server.service" "$stage_srv/lib/systemd/system/tabularium-server.service"
+install -m644 "$ROOT/systemd/tabularium-backup.service"  "$stage_srv/lib/systemd/system/tabularium-backup.service"
+install -m644 "$ROOT/systemd/tabularium-backup.timer"    "$stage_srv/lib/systemd/system/tabularium-backup.timer"
 install -m755 "$MD/server/postinst" "$stage_srv/DEBIAN/postinst"
 install -m755 "$MD/server/prerm" "$stage_srv/DEBIAN/prerm"
 install -m755 "$MD/server/postrm" "$stage_srv/DEBIAN/postrm"
@@ -74,9 +78,13 @@ Section: net
 Priority: optional
 Architecture: $DEB_ARCH
 Maintainer: Tabularium Maintainers <tabularium@localhost>
-Depends: libc6 (>= 2.31), adduser, tabularium-cli (= $VERSION), systemd | systemd-sysv
+Depends: libc6 (>= 2.31), adduser, sqlite3, tabularium-cli (= $VERSION), systemd | systemd-sysv
 Description: Tabularium HTTP server (REST, JSON-RPC, MCP)
  Machine-spirit gateway for the Tabularium document store.
+ .
+ Ships offline backup/restore scripts (tb-backup.sh, tb-restore.sh) and a
+ tabularium-backup.timer that runs a daily 04:00 backup. Enable with:
+   systemctl enable --now tabularium-backup.timer
 EOF
 
 dpkg-deb --root-owner-group --build "$stage_srv" "$OUT/tabularium-server_${VERSION}_${DEB_ARCH}.deb"

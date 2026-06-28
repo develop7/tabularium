@@ -1,16 +1,19 @@
 #!/bin/sh
 set -e
 case "$1" in
-remove | upgrade | deconfigure)
-    if [ -x /bin/systemctl ] && [ -d /run/systemd/system ]; then
-        if systemctl is-active --quiet tabularium-server.service 2>/dev/null; then
-            touch /run/tabularium-deb-was-active
-        else
-            rm -f /run/tabularium-deb-was-active
+    remove | upgrade | deconfigure)
+        if [ -x /bin/systemctl ] && [ -d /run/systemd/system ]; then
+            # Stop the backup timer first so it can't fire mid-upgrade against a
+            # server that's about to be replaced; leaving it enabled is fine.
+            systemctl stop tabularium-backup.timer 2>/dev/null || true
+            if systemctl is-active --quiet tabularium-server.service 2>/dev/null; then
+                touch /run/tabularium-deb-was-active
+            else
+                rm -f /run/tabularium-deb-was-active
+            fi
+            echo "Stopping: tabularium-server.service"
+            systemctl stop tabularium-server.service || true
         fi
-        echo "Stopping: tabularium-server.service"
-        systemctl stop tabularium-server.service || true
-    fi
-    ;;
+        ;;
 esac
 exit 0

@@ -6,7 +6,7 @@ configure)
         adduser --system --group --disabled-login --shell /usr/sbin/nologin \
             --home /var/tabularium --no-create-home tabularium
     fi
-    install -d -m700 -o tabularium -g tabularium /var/tabularium/data /var/tabularium/spill
+    install -d -m700 -o tabularium -g tabularium /var/tabularium/data /var/tabularium/spill /var/tabularium/backup
     if [ ! -f /etc/tabularium/config.toml ]; then
         cp /etc/tabularium/config.toml.default /etc/tabularium/config.toml
     fi
@@ -23,6 +23,10 @@ configure)
         systemctl daemon-reload || true
         echo "Enabling: tabularium-server.service"
         systemctl enable tabularium-server.service || true
+        # Backup timer: enable (so it survives reboot) but do NOT start it — the
+        # operator decides when the first 04:00 window fires. Mask to opt out.
+        echo "Enabling: tabularium-backup.timer (not started — mask to opt out)"
+        systemctl enable tabularium-backup.timer || true
         if [ -f /run/tabularium-deb-was-active ]; then
             rm -f /run/tabularium-deb-was-active
             echo "Restarting: tabularium-server.service"

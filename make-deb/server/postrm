@@ -9,6 +9,8 @@ if [ -x /bin/systemctl ] && [ -d /run/systemd/system ]; then
     case "$1" in
     purge | remove)
         systemctl disable tabularium-server.service || true
+        systemctl disable tabularium-backup.timer 2>/dev/null || true
+        systemctl stop    tabularium-backup.timer 2>/dev/null || true
         ;;
     esac
     systemctl daemon-reload || true

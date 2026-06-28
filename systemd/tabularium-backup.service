@@ -1,0 +1,17 @@
+[Unit]
+Description=Tabularium offline backup (stop, copy DB, restart)
+Documentation=file:///etc/tabularium/config.toml
+# Do NOT order After/Wants the server here: the script itself stops and restarts
+# tabularium-server.service, and gracefully handles a cold/not-running server
+# (a stopped server means the copy is trivially consistent — no drain needed).
+
+[Service]
+Type=oneshot
+# Runs as root so it can `systemctl stop/start tabularium-server` and read /etc/tabularium.
+# The script chowns backup artifacts to tabularium:tabularium.
+ExecStart=/usr/sbin/tb-backup.sh
+# Hard wall: a stuck stop/backup must not wedge the server in a stopped state forever.
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=timers.target

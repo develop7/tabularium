@@ -1,0 +1,16 @@
+[Unit]
+Description=Daily Tabularium offline backup timer
+Documentation=file:///etc/tabularium/config.toml
+
+[Timer]
+# 04:00 local — pick a low-traffic window; scheduled downtime (~seconds).
+OnCalendar=*-*-* 04:00:00
+# If the host was off at 04:00 (laptop, maintenance), run shortly after boot instead.
+Persistent=true
+# Avoid the exact top of the minute colliding with other daily timers on the host.
+AccuracySec=1min
+# If a previous run is still in flight (slow stop/backup), replace rather than pile up.
+Unit=tabularium-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -104,6 +104,32 @@ clippy: build-ui
 ci-test:
     bash scripts/ci-test.sh
 
+# --- Backup & restore (Tier 2: shell + systemd timer) ---
+# Dev defaults read ./config.toml (or config.toml.example) and write under ./data/backup.
+# On a packaged host, /usr/sbin/tb-backup.sh reads /etc/tabularium/config.toml and writes
+# /var/tabularium/backup; the tabularium-backup.timer drives it daily at 04:00.
+# Override: TABULARIUM_CONFIG TB_BACKUP_DIR TB_BACKUP_RETENTION TB_BACKUP_DRY_RUN.
+backup:
+    bash -ec '\
+      set -euo pipefail; \
+      cfg=config.toml; [[ -f "$cfg" ]] || cfg=config.toml.example; \
+      export TABULARIUM_CONFIG="${TABULARIUM_CONFIG:-$PWD/$cfg}"; \
+      export TB_BACKUP_DIR="${TB_BACKUP_DIR:-$PWD/data/backup}"; \
+      bash scripts/tb-backup.sh \
+    '
+
+# Restore from a backup dir (or @latest). Dev defaults read ./config.toml and ./data/backup.
+# Usage: just restore @latest | just restore ./data/backup/20260628T040000Z
+# Override: TABULARIUM_CONFIG TB_BACKUP_DIR TB_DRY_RUN.
+restore src:
+    bash -ec '\
+      set -euo pipefail; \
+      cfg=config.toml; [[ -f "$cfg" ]] || cfg=config.toml.example; \
+      export TABULARIUM_CONFIG="${TABULARIUM_CONFIG:-$PWD/$cfg}"; \
+      export TB_BACKUP_DIR="${TB_BACKUP_DIR:-$PWD/data/backup}"; \
+      bash scripts/tb-restore.sh "{{src}}" \
+    '
+
 # --- Debian packages (.deb) ---
 # Build needs https://github.com/cross-rs/cross (and Docker) when not on the target Linux arch.
 # Packing needs `dpkg-deb` (run on Debian/Ubuntu or a container even if cross ran elsewhere).
